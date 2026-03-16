@@ -1,0 +1,108 @@
+{
+  "generatedAt": "2026-03-13T13:15:00.418Z",
+  "totalFlakyTests": 3,
+  "criticalCount": 0,
+  "flakeRateDelta": 0,
+  "items": [
+    {
+      "record": {
+        "testId": "PaymentGateway::processPayment::handles-timeout",
+        "testName": "handles payment gateway timeout gracefully",
+        "suiteName": "PaymentGateway",
+        "filePath": "src/gateway/__tests__/paymentGateway.test.ts",
+        "flakeRate": 0.41,
+        "totalRuns": 54,
+        "failureCount": 22,
+        "trend": "STABLE",
+        "firstSeenAt": "2024-10-15T11:00:00Z",
+        "lastFailedAt": "2024-12-17T09:30:00Z",
+        "recentLogs": [
+          "FAIL src/gateway/__tests__/paymentGateway.test.ts\n  ● PaymentGateway › handles payment gateway timeout gracefully\n\n    Error: connect ECONNREFUSED 127.0.0.1:8080\n    at TCPConnectWrap.afterConnect [as oncomplete] (net.js:1148:16)\n\n    External service mock not responding on expected port.\n    Test attempted to reach stripe-mock at localhost:8080"
+        ]
+      },
+      "rca": {
+        "testId": "PaymentGateway::processPayment::handles-timeout",
+        "category": "EXTERNAL_DEPENDENCY",
+        "confidence": "HIGH",
+        "evidence": "```",
+        "triggerConditions": [
+          "stripe-mock server not started or not ready when test executes",
+          "Port 8080 occupied by another process or previous test run that failed to clean up",
+          "CI parallelisation causes test to run before mock server startup completes"
+        ],
+        "fixRecommendation": "Replace external mock server dependency with in-process HTTP mocking:\n\n  In `src/gateway/__tests__/paymentGateway.test.ts`, add:\n  ```typescript\n  import nock from 'nock'\n\n  beforeEach(() => {\n    nock('https://api.stripe.com')\n      .post('/v1/charges')\n      .delay(5000)  // simulate timeout scenario\n      .reply(408, { error: 'Request Timeout' })\n  })\n\n  afterEach(() => {\n    nock.cleanAll()\n  })\n  ```\n\n  Remove dependency on `stripe-mock` container/process from this unit test. If `stripe-mock` is needed for integration tests, move those to a separate test suite with explicit container orchestration:\n  ```typescript\n  // jest.integration.config.ts",
+        "fixEffort": "M",
+        "expectedImpact": "Eliminates ~95% of flakiness by removing network dependency from unit test path. Remaining 5% risk is in integration suite, mitigated by explicit readiness gate.",
+        "severity": "HIGH",
+        "severityScore": 49.2
+      }
+    },
+    {
+      "record": {
+        "testId": "UserService::createUser::validates-email",
+        "testName": "creates user with valid email",
+        "suiteName": "UserService",
+        "filePath": "src/services/__tests__/userService.test.ts",
+        "flakeRate": 0.23,
+        "totalRuns": 87,
+        "failureCount": 20,
+        "trend": "WORSENING",
+        "firstSeenAt": "2024-11-01T09:12:00Z",
+        "lastFailedAt": "2024-12-18T14:45:00Z",
+        "recentLogs": [
+          "FAIL src/services/__tests__/userService.test.ts\n  ● UserService › creates user with valid email\n\n    Timeout - Async callback was not invoked within the 5000ms timeout specified by jest.setTimeout.\n\n    at node_modules/jest-jasmine2/build/queueRunner.js:47:12\n\n  at UserService.createUser (src/services/userService.ts:34:12)\n  Waiting for database connection pool...\n  Error: Connection timeout after 5000ms",
+          "FAIL src/services/__tests__/userService.test.ts\n  ● UserService › creates user with valid email\n\n    expect(received).toBe(expected)\n    Expected: true\n    Received: false\n\n    Error: SQLITE_BUSY: database is locked\n    at Database.prepare (node_modules/better-sqlite3/lib/database.js:112:14)"
+        ]
+      },
+      "rca": {
+        "testId": "UserService::createUser::validates-email",
+        "category": "TIMING_ASYNC",
+        "confidence": "HIGH",
+        "evidence": "```\n  Timeout - Async callback was not invoked within the 5000ms timeout specified by jest.setTimeout.\n  Waiting for database connection pool...",
+        "triggerConditions": [
+          "Connection pool not initialized before `createUser` is called",
+          "Concurrent test execution causes SQLite lock contention when pool is shared across workers"
+        ],
+        "fixRecommendation": "In `src/services/__tests__/userService.test.ts`, ensure connection pool is ready before tests run:\n  ```typescript\n  beforeAll(async () => {\n    await db.pool.initialize()  // explicit pool init with await\n  }, 10000)  // extend timeout for slow CI\n\n  afterAll(async () => {\n    await db.pool.close()  // clean shutdown\n  })\n  ```\n\n  In `src/services/userService.ts:34`, verify `createUser` awaits the pool:\n  ```typescript\n  // If currently:\n  async createUser(email: string) {\n    const conn = db.pool.getConnection()  // missing await\n  // Change to:\n  async createUser(email: string) {\n    const conn = await db.pool.getConnection()\n  ```\n\n  For SQLite lock contention, add to `jest.config.js`:\n  ```javascript",
+        "fixEffort": "M",
+        "expectedImpact": "Eliminates ~90% of flakiness by ensuring connection pool is initialized before use and preventing concurrent SQLite access",
+        "severity": "HIGH",
+        "severityScore": 34.5
+      }
+    },
+    {
+      "record": {
+        "testId": "AuthController::login::returns-jwt",
+        "testName": "returns valid JWT on successful login",
+        "suiteName": "AuthController",
+        "filePath": "src/controllers/__tests__/authController.test.ts",
+        "flakeRate": 0.12,
+        "totalRuns": 120,
+        "failureCount": 14,
+        "trend": "IMPROVING",
+        "firstSeenAt": "2024-09-20T08:00:00Z",
+        "lastFailedAt": "2024-12-16T16:15:00Z",
+        "recentLogs": [
+          "FAIL src/controllers/__tests__/authController.test.ts\n  ● AuthController › returns valid JWT on successful login\n\n    Error: jwt expired\n    at /verify (/node_modules/jsonwebtoken/verify.js:89:21)\n\n    Token generated at 2024-12-16T16:14:59.998Z expired at 2024-12-16T16:15:00.001Z\n    System clock drift detected — token lifetime 1ms instead of expected 3600s"
+        ]
+      },
+      "rca": {
+        "testId": "AuthController::login::returns-jwt",
+        "category": "DATE_TIME",
+        "confidence": "HIGH",
+        "evidence": "```",
+        "triggerConditions": [
+          "Token generation occurs at the boundary of a second (e.g., 16:14:59.998Z)",
+          "Verification happens in the next millisecond window where `exp` claim has already passed",
+          "No mocked clock — real system time used for both `iat` and `exp` claims"
+        ],
+        "fixRecommendation": "In `src/controllers/__tests__/authController.test.ts`, add fake timers to freeze time during JWT operations:\n  ```typescript\n  beforeEach(() => {\n    jest.useFakeTimers();\n    jest.setSystemTime(new Date('2024-01-15T12:00:00.000Z'));\n  });\n\n  afterEach(() => {\n    jest.useRealTimers();\n  });\n  ```\n\n  If the auth service uses `Date.now()` directly for token generation (likely in `src/services/authService.ts` or similar), ensure it's mockable:\n  ```typescript\n  // In test, before generating token:\n  jest.setSystemTime(new Date('2024-01-15T12:00:00.000Z'));\n  const token = authService.generateToken(user);\n  \n  // Advance time by less than expiry (e.g., 1 hour = 3600s, advance 1s)\n  jest.advanceTimersByTime(1000);\n  const decoded = jwt.verify(token, secret); // Now succeeds\n  ```\n\n  Alternative if fake timers conflict with async operations: pass a custom `clockTimestamp` to `jwt.verify()`:\n  ```typescript\n  const decoded = jwt.verify(token, secret, {",
+        "fixEffort": "S",
+        "expectedImpact": "Eliminates 100% of clock-boundary flakiness by decoupling token validation from wall-clock time.",
+        "severity": "MEDIUM",
+        "severityScore": 14.4
+      }
+    }
+  ],
+  "summaryMarkdown": "# Flaky Test Triage Report\n\n**Generated:** 2026-03-13T13:15:00.414Z\n**Total flaky tests:** 3 | **CRITICAL:** 0\n**Average flake rate:** 25.3% | **Delta vs prior:** +0.0%\n\n---\n\n## Priority Queue (Top 20)\n\n| # | Test | Suite | Flake% | Trend | Category | Severity | Effort |\n|---|------|-------|--------|-------|----------|----------|--------|\n| 1 | handles payment gateway timeout gracefu… | PaymentGateway | 41% | STABLE | `EXTERNAL_DEPENDENCY` | HIGH | M |\n| 2 | creates user with valid email | UserService | 23% | WORSENING | `TIMING_ASYNC` | HIGH | M |\n| 3 | returns valid JWT on successful login | AuthController | 12% | IMPROVING | `DATE_TIME` | MEDIUM | S |\n\n---\n\n## Category Breakdown\n\n| Category | Count | Share |\n|----------|-------|-------|\n| `EXTERNAL_DEPENDENCY` | 1 | 33% |\n| `TIMING_ASYNC` | 1 | 33% |\n| `DATE_TIME` | 1 | 33% |\n\n---\n\n## Fix Recommendations (CRITICAL + HIGH)\n\n### handles payment gateway timeout gracefully\n\n\n**Suite:** `PaymentGateway` | **File:** `src/gateway/__tests__/paymentGateway.test.ts`\n**Category:** `EXTERNAL_DEPENDENCY` | **Confidence:** HIGH | **Severity:** **HIGH** | **Score:** 49.2\n**Flake rate:** 41.0% over 54 runs | **Trend:** STABLE\n\n**Evidence:**\n```\n```\n```\n\n**Trigger conditions:**\n- stripe-mock server not started or not ready when test executes\n- Port 8080 occupied by another process or previous test run that failed to clean up\n- CI parallelisation causes test to run before mock server startup completes\n\n**Recommended fix (effort: M):**\n```\nReplace external mock server dependency with in-process HTTP mocking:\n\n  In `src/gateway/__tests__/paymentGateway.test.ts`, add:\n  ```typescript\n  import nock from 'nock'\n\n  beforeEach(() => {\n    nock('https://api.stripe.com')\n      .post('/v1/charges')\n      .delay(5000)  // simulate timeout scenario\n      .reply(408, { error: 'Request Timeout' })\n  })\n\n  afterEach(() => {\n    nock.cleanAll()\n  })\n  ```\n\n  Remove dependency on `stripe-mock` container/process from this unit test. If `stripe-mock` is needed for integration tests, move those to a separate test suite with explicit container orchestration:\n  ```typescript\n  // jest.integration.config.ts\n```\n\n**Expected impact:** Eliminates ~95% of flakiness by removing network dependency from unit test path. Remaining 5% risk is in integration suite, mitigated by explicit readiness gate.\n\n---\n\n### creates user with valid email\n\n\n**Suite:** `UserService` | **File:** `src/services/__tests__/userService.test.ts`\n**Category:** `TIMING_ASYNC` | **Confidence:** HIGH | **Severity:** **HIGH** | **Score:** 34.5\n**Flake rate:** 23.0% over 87 runs | **Trend:** WORSENING\n\n**Evidence:**\n```\n```\n  Timeout - Async callback was not invoked within the 5000ms timeout specified by jest.setTimeout.\n  Waiting for database connection pool...\n```\n\n**Trigger conditions:**\n- Connection pool not initialized before `createUser` is called\n- Concurrent test execution causes SQLite lock contention when pool is shared across workers\n\n**Recommended fix (effort: M):**\n```\nIn `src/services/__tests__/userService.test.ts`, ensure connection pool is ready before tests run:\n  ```typescript\n  beforeAll(async () => {\n    await db.pool.initialize()  // explicit pool init with await\n  }, 10000)  // extend timeout for slow CI\n\n  afterAll(async () => {\n    await db.pool.close()  // clean shutdown\n  })\n  ```\n\n  In `src/services/userService.ts:34`, verify `createUser` awaits the pool:\n  ```typescript\n  // If currently:\n  async createUser(email: string) {\n    const conn = db.pool.getConnection()  // missing await\n  // Change to:\n  async createUser(email: string) {\n    const conn = await db.pool.getConnection()\n  ```\n\n  For SQLite lock contention, add to `jest.config.js`:\n  ```javascript\n```\n\n**Expected impact:** Eliminates ~90% of flakiness by ensuring connection pool is initialized before use and preventing concurrent SQLite access\n\n---\n"
+}

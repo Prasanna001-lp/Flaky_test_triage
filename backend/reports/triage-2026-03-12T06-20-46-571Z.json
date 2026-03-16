@@ -1,0 +1,108 @@
+{
+  "generatedAt": "2026-03-12T06:20:46.571Z",
+  "totalFlakyTests": 3,
+  "criticalCount": 0,
+  "flakeRateDelta": 0,
+  "items": [
+    {
+      "record": {
+        "testId": "PaymentService::processPayment::deducts-balance",
+        "testName": "deducts correct balance after payment",
+        "suiteName": "PaymentService",
+        "filePath": "src/services/__tests__/paymentService.test.ts",
+        "flakeRate": 0.4,
+        "totalRuns": 50,
+        "failureCount": 20,
+        "trend": "WORSENING",
+        "firstSeenAt": "2024-11-20T11:00:00Z",
+        "lastFailedAt": "2024-12-18T09:15:00Z",
+        "recentLogs": [
+          "Error: EADDRINUSE: address already in use :::3001\n  at Server.setupListenHandle\n  at PaymentService.test.ts:12\nPort 3001 is already in use",
+          "Error: EADDRINUSE: address already in use :::3001\n  at Server.setupListenHandle\n  at PaymentService.test.ts:12"
+        ]
+      },
+      "rca": {
+        "testId": "PaymentService::processPayment::deducts-balance",
+        "category": "RESOURCE_CONTENTION",
+        "confidence": "HIGH",
+        "evidence": "\"Error: EADDRINUSE: address already in use :::3001\n  at Server.setupListenHandle\n  at PaymentService.test.ts:12\nPort 3001 is already in use\"\n  Port conflict or file lock contention under parallel test execution.\n  Hardcoded port numbers cause EADDRINUSE when multiple workers start servers simultaneously.",
+        "triggerConditions": [
+          "Manifests exclusively under parallel test execution with --maxWorkers > 1",
+          "Does not reproduce when tests run serially with --runInBand"
+        ],
+        "fixRecommendation": "In src/services/__tests__/paymentService.test.ts, replace the hardcoded port with a dynamic one:\n    // Remove: const PORT = 3001\n    // Add:\n    import getPort from 'get-port'\n    const PORT = await getPort()\n    server = app.listen(PORT)",
+        "fixEffort": "S",
+        "expectedImpact": "Eliminates all port-conflict flakiness across parallel workers.",
+        "severity": "HIGH",
+        "severityScore": 140
+      }
+    },
+    {
+      "record": {
+        "testId": "UserService::createUser::validates-email",
+        "testName": "creates user with valid email",
+        "suiteName": "UserService",
+        "filePath": "src/services/__tests__/userService.test.ts",
+        "flakeRate": 0.23,
+        "totalRuns": 87,
+        "failureCount": 20,
+        "trend": "WORSENING",
+        "firstSeenAt": "2024-11-01T09:12:00Z",
+        "lastFailedAt": "2024-12-18T14:45:00Z",
+        "recentLogs": [
+          "Timeout - Async callback was not invoked within the 5000ms timeout\n  at userService.ts:42\n  at Object.<anonymous> (userService.test.ts:58)\nUnhandledPromiseRejection: emailQueue not drained",
+          "Timeout - Async callback was not invoked within the 5000ms timeout\n  at userService.ts:42\n  at Object.<anonymous> (userService.test.ts:58)"
+        ]
+      },
+      "rca": {
+        "testId": "UserService::createUser::validates-email",
+        "category": "TIMING_ASYNC",
+        "confidence": "HIGH",
+        "evidence": "\"Timeout - Async callback was not invoked within the 5000ms timeout\n  at userService.ts:42\n  at Object.<anonymous> (userService.test.ts:58)",
+        "triggerConditions": [
+          "Manifests under CI CPU load when runners exceed 50% utilisation",
+          "Worsens with --maxWorkers > 4 due to resource contention between workers"
+        ],
+        "fixRecommendation": "In src/services/__tests__/userService.test.ts, locate the async call that is not being awaited.",
+        "fixEffort": "M",
+        "expectedImpact": "Eliminates ~90% of flakiness. Remaining 10% addressable with --maxWorkers=2.",
+        "severity": "HIGH",
+        "severityScore": 69
+      }
+    },
+    {
+      "record": {
+        "testId": "AuthController::login::returns-jwt",
+        "testName": "returns JWT on valid credentials",
+        "suiteName": "AuthController",
+        "filePath": "src/controllers/__tests__/authController.test.ts",
+        "flakeRate": 0.15,
+        "totalRuns": 60,
+        "failureCount": 9,
+        "trend": "STABLE",
+        "firstSeenAt": "2024-10-15T08:00:00Z",
+        "lastFailedAt": "2024-12-17T10:30:00Z",
+        "recentLogs": [
+          "Error: ECONNREFUSED 127.0.0.1:5432\n  at TCPConnectWrap.afterConnect\n  at authController.test.ts:34\nFailed to connect to database",
+          "Error: ECONNREFUSED 127.0.0.1:5432\n  at TCPConnectWrap.afterConnect\n  at authController.test.ts:34"
+        ]
+      },
+      "rca": {
+        "testId": "AuthController::login::returns-jwt",
+        "category": "EXTERNAL_DEPENDENCY",
+        "confidence": "HIGH",
+        "evidence": "\"Error: ECONNREFUSED 127.0.0.1:5432\n  at TCPConnectWrap.afterConnect\n  at authController.test.ts:34\nFailed to connect to database\"\n  Test calls a real external API or database. Network latency, rate limits,\n  or service unavailability cause intermittent failures in CI.",
+        "triggerConditions": [
+          "Fails when external service is unavailable or rate-limited",
+          "Fails under network latency in CI environment"
+        ],
+        "fixRecommendation": "In src/controllers/__tests__/authController.test.ts, replace the real external call with a mock:\n    jest.mock('../services/dbService')\n    const mockQuery = jest.fn().mockResolvedValue({ rows: [{ id: 1 }] })\n    ;(dbService.query as jest.Mock) = mockQuery\n  For integration tests that must use real connections, add retry logic:\n    await retry(() => connectToDb(), { retries: 3, minTimeout: 500 })\n  Add beforeAll connection check with a clear error message if service is unavailable.",
+        "fixEffort": "M",
+        "expectedImpact": "Eliminates all network-related flakiness. Integration tests stabilised with retry.",
+        "severity": "HIGH",
+        "severityScore": 60
+      }
+    }
+  ],
+  "summaryMarkdown": "# Flaky Test Triage Report\n\n**Generated:** 2026-03-12T06:20:46.568Z\n**Total flaky tests:** 3 | **CRITICAL:** 0\n**Average flake rate:** 26.0% | **Delta vs prior:** +0.0%\n\n---\n\n## Priority Queue (Top 20)\n\n| # | Test | Suite | Flake% | Trend | Category | Severity | Effort |\n|---|------|-------|--------|-------|----------|----------|--------|\n| 1 | deducts correct balance after payment | PaymentService | 40% | WORSENING | `RESOURCE_CONTENTION` | HIGH | S |\n| 2 | creates user with valid email | UserService | 23% | WORSENING | `TIMING_ASYNC` | HIGH | M |\n| 3 | returns JWT on valid credentials | AuthController | 15% | STABLE | `EXTERNAL_DEPENDENCY` | HIGH | M |\n\n---\n\n## Category Breakdown\n\n| Category | Count | Share |\n|----------|-------|-------|\n| `RESOURCE_CONTENTION` | 1 | 33% |\n| `TIMING_ASYNC` | 1 | 33% |\n| `EXTERNAL_DEPENDENCY` | 1 | 33% |\n\n---\n\n## Fix Recommendations (CRITICAL + HIGH)\n\n### deducts correct balance after payment\n\n\n**Suite:** `PaymentService` | **File:** `src/services/__tests__/paymentService.test.ts`\n**Category:** `RESOURCE_CONTENTION` | **Confidence:** HIGH | **Severity:** **HIGH** | **Score:** 140.0\n**Flake rate:** 40.0% over 50 runs | **Trend:** WORSENING\n\n**Evidence:**\n```\n\"Error: EADDRINUSE: address already in use :::3001\n  at Server.setupListenHandle\n  at PaymentService.test.ts:12\nPort 3001 is already in use\"\n  Port conflict or file lock contention under parallel test execution.\n  Hardcoded port numbers cause EADDRINUSE when multiple workers start servers simultaneously.\n```\n\n**Trigger conditions:**\n- Manifests exclusively under parallel test execution with --maxWorkers > 1\n- Does not reproduce when tests run serially with --runInBand\n\n**Recommended fix (effort: S):**\n```\nIn src/services/__tests__/paymentService.test.ts, replace the hardcoded port with a dynamic one:\n    // Remove: const PORT = 3001\n    // Add:\n    import getPort from 'get-port'\n    const PORT = await getPort()\n    server = app.listen(PORT)\n```\n\n**Expected impact:** Eliminates all port-conflict flakiness across parallel workers.\n\n---\n\n### creates user with valid email\n\n\n**Suite:** `UserService` | **File:** `src/services/__tests__/userService.test.ts`\n**Category:** `TIMING_ASYNC` | **Confidence:** HIGH | **Severity:** **HIGH** | **Score:** 69.0\n**Flake rate:** 23.0% over 87 runs | **Trend:** WORSENING\n\n**Evidence:**\n```\n\"Timeout - Async callback was not invoked within the 5000ms timeout\n  at userService.ts:42\n  at Object.<anonymous> (userService.test.ts:58)\n```\n\n**Trigger conditions:**\n- Manifests under CI CPU load when runners exceed 50% utilisation\n- Worsens with --maxWorkers > 4 due to resource contention between workers\n\n**Recommended fix (effort: M):**\n```\nIn src/services/__tests__/userService.test.ts, locate the async call that is not being awaited.\n```\n\n**Expected impact:** Eliminates ~90% of flakiness. Remaining 10% addressable with --maxWorkers=2.\n\n---\n\n### returns JWT on valid credentials\n\n\n**Suite:** `AuthController` | **File:** `src/controllers/__tests__/authController.test.ts`\n**Category:** `EXTERNAL_DEPENDENCY` | **Confidence:** HIGH | **Severity:** **HIGH** | **Score:** 60.0\n**Flake rate:** 15.0% over 60 runs | **Trend:** STABLE\n\n**Evidence:**\n```\n\"Error: ECONNREFUSED 127.0.0.1:5432\n  at TCPConnectWrap.afterConnect\n  at authController.test.ts:34\nFailed to connect to database\"\n  Test calls a real external API or database. Network latency, rate limits,\n  or service unavailability cause intermittent failures in CI.\n```\n\n**Trigger conditions:**\n- Fails when external service is unavailable or rate-limited\n- Fails under network latency in CI environment\n\n**Recommended fix (effort: M):**\n```\nIn src/controllers/__tests__/authController.test.ts, replace the real external call with a mock:\n    jest.mock('../services/dbService')\n    const mockQuery = jest.fn().mockResolvedValue({ rows: [{ id: 1 }] })\n    ;(dbService.query as jest.Mock) = mockQuery\n  For integration tests that must use real connections, add retry logic:\n    await retry(() => connectToDb(), { retries: 3, minTimeout: 500 })\n  Add beforeAll connection check with a clear error message if service is unavailable.\n```\n\n**Expected impact:** Eliminates all network-related flakiness. Integration tests stabilised with retry.\n\n---\n"
+}

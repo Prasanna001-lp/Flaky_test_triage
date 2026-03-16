@@ -1,0 +1,109 @@
+{
+  "generatedAt": "2026-03-16T12:15:01.828Z",
+  "totalFlakyTests": 3,
+  "criticalCount": 0,
+  "flakeRateDelta": 0,
+  "items": [
+    {
+      "record": {
+        "testId": "PaymentService::processPayment::deducts-balance",
+        "testName": "deducts correct balance after payment",
+        "suiteName": "PaymentService",
+        "filePath": "src/services/__tests__/paymentService.test.ts",
+        "flakeRate": 0.4,
+        "totalRuns": 50,
+        "failureCount": 20,
+        "trend": "WORSENING",
+        "firstSeenAt": "2024-11-20T11:00:00Z",
+        "lastFailedAt": "2024-12-18T09:15:00Z",
+        "recentLogs": [
+          "Error: EADDRINUSE: address already in use :::3001\n  at Server.setupListenHandle\n  at PaymentService.test.ts:12\nPort 3001 is already in use",
+          "Error: EADDRINUSE: address already in use :::3001\n  at Server.setupListenHandle\n  at PaymentService.test.ts:12"
+        ]
+      },
+      "rca": {
+        "testId": "PaymentService::processPayment::deducts-balance",
+        "category": "RESOURCE_CONTENTION",
+        "confidence": "HIGH",
+        "evidence": "Log provides direct evidence of port conflict:\n  ```",
+        "triggerConditions": [
+          "Parallel test execution where multiple workers attempt to start a server on port 3001 simultaneously",
+          "Prior test run did not release port 3001 before current test attempts to bind (e.g., missing server.close() in afterEach)"
+        ],
+        "fixRecommendation": "In `src/services/__tests__/paymentService.test.ts`, replace the hardcoded port with dynamic port assignment:\n  ```typescript\n  // Remove at line ~12:\n  const PORT = 3001\n  \n  // Add:\n  import getPort from 'get-port'\n  \n  let server: Server\n  let PORT: number\n  \n  beforeEach(async () => {\n    PORT = await getPort()\n    server = app.listen(PORT)\n  })\n  \n  afterEach(async () => {\n    await new Promise<void>((resolve) => server.close(() => resolve()))\n  })\n  ```\n  \n  Install dependency if missing: `npm install --save-dev get-port`\n  \n  Alternatively, if the test uses supertest, eliminate explicit port binding entirely:\n  ```typescript\n  import request from 'supertest'\n  const response = await request(app).post('/payments')...\n  ```",
+        "fixEffort": "S",
+        "expectedImpact": "Eliminates 100% of port-collision flakiness by ensuring each test worker binds to a unique, available port.",
+        "severity": "HIGH",
+        "severityScore": 48
+      }
+    },
+    {
+      "record": {
+        "testId": "AuthController::login::returns-jwt",
+        "testName": "returns JWT on valid credentials",
+        "suiteName": "AuthController",
+        "filePath": "src/controllers/__tests__/authController.test.ts",
+        "flakeRate": 0.15,
+        "totalRuns": 60,
+        "failureCount": 9,
+        "trend": "STABLE",
+        "firstSeenAt": "2024-10-15T08:00:00Z",
+        "lastFailedAt": "2024-12-17T10:30:00Z",
+        "recentLogs": [
+          "Error: ECONNREFUSED 127.0.0.1:5432\n  at TCPConnectWrap.afterConnect\n  at authController.test.ts:34\nFailed to connect to database",
+          "Error: ECONNREFUSED 127.0.0.1:5432\n  at TCPConnectWrap.afterConnect\n  at authController.test.ts:34"
+        ]
+      },
+      "rca": {
+        "testId": "AuthController::login::returns-jwt",
+        "category": "EXTERNAL_DEPENDENCY",
+        "confidence": "HIGH",
+        "evidence": "All three failures show identical connection refused errors to PostgreSQL:\n  ```",
+        "triggerConditions": [
+          "PostgreSQL container not yet accepting connections when test starts",
+          "Database service not running in local development environment",
+          "CI job starts tests before database health check passes"
+        ],
+        "fixRecommendation": "In `src/controllers/__tests__/authController.test.ts`, mock the database layer instead of connecting to real PostgreSQL:\n\n  ```typescript\n  // At top of file\n  jest.mock('../../db/connection')\n  import { db } from '../../db/connection'\n\n  const mockDb = db as jest.Mocked<typeof db>\n\n  beforeEach(() => {\n    mockDb.query.mockReset()\n  })\n\n  // In test at line 34, mock the user lookup:\n  mockDb.query.mockResolvedValueOnce({",
+        "fixEffort": "M",
+        "expectedImpact": "Eliminates 100% of flakiness — mocked tests remove external dependency entirely; integration tests with health checks ensure database is ready before test execution.",
+        "severity": "HIGH",
+        "severityScore": 45
+      }
+    },
+    {
+      "record": {
+        "testId": "UserService::createUser::validates-email",
+        "testName": "creates user with valid email",
+        "suiteName": "UserService",
+        "filePath": "src/services/__tests__/userService.test.ts",
+        "flakeRate": 0.23,
+        "totalRuns": 87,
+        "failureCount": 20,
+        "trend": "WORSENING",
+        "firstSeenAt": "2024-11-01T09:12:00Z",
+        "lastFailedAt": "2024-12-18T14:45:00Z",
+        "recentLogs": [
+          "Timeout - Async callback was not invoked within the 5000ms timeout\n  at userService.ts:42\n  at Object.<anonymous> (userService.test.ts:58)\nUnhandledPromiseRejection: emailQueue not drained",
+          "Timeout - Async callback was not invoked within the 5000ms timeout\n  at userService.ts:42\n  at Object.<anonymous> (userService.test.ts:58)"
+        ]
+      },
+      "rca": {
+        "testId": "UserService::createUser::validates-email",
+        "category": "TIMING_ASYNC",
+        "confidence": "HIGH",
+        "evidence": "```\n  Timeout - Async callback was not invoked within the 5000ms timeout\n    at userService.ts:42\n    at Object.<anonymous> (userService.test.ts:58)",
+        "triggerConditions": [
+          "Test completes before `emailQueue` async operation resolves",
+          "CI runner under load causes queue processing to exceed 5000ms default timeout"
+        ],
+        "fixRecommendation": "In `src/services/userService.ts:42`, ensure the email queue operation is awaited:\n  ```typescript\n  // Remove: emailQueue.add(sendWelcomeEmail, { userId: user.id })\n  // Add:    await emailQueue.add(sendWelcomeEmail, { userId: user.id })\n  ```\n  \n  In `src/services/__tests__/userService.test.ts`, add queue drain in afterEach:\n  ```typescript\n  afterEach(async () => {\n    await emailQueue.drain()\n  })\n  ```\n  \n  At top of test file, increase timeout for CI variability:\n  ```typescript\n  jest.setTimeout(10000)\n  ```",
+        "fixEffort": "S",
+        "expectedImpact": "Eliminates ~95% of flakiness by ensuring async email queue operations complete before test teardown",
+        "severity": "HIGH",
+        "severityScore": 20.7
+      }
+    }
+  ],
+  "summaryMarkdown": "# Flaky Test Triage Report\n\n**Generated:** 2026-03-16T12:15:01.826Z\n**Total flaky tests:** 3 | **CRITICAL:** 0\n**Average flake rate:** 26.0% | **Delta vs prior:** +0.0%\n\n---\n\n## Priority Queue (Top 20)\n\n| # | Test | Suite | Flake% | Trend | Category | Severity | Effort |\n|---|------|-------|--------|-------|----------|----------|--------|\n| 1 | deducts correct balance after payment | PaymentService | 40% | WORSENING | `RESOURCE_CONTENTION` | HIGH | S |\n| 2 | returns JWT on valid credentials | AuthController | 15% | STABLE | `EXTERNAL_DEPENDENCY` | HIGH | M |\n| 3 | creates user with valid email | UserService | 23% | WORSENING | `TIMING_ASYNC` | HIGH | S |\n\n---\n\n## Category Breakdown\n\n| Category | Count | Share |\n|----------|-------|-------|\n| `RESOURCE_CONTENTION` | 1 | 33% |\n| `EXTERNAL_DEPENDENCY` | 1 | 33% |\n| `TIMING_ASYNC` | 1 | 33% |\n\n---\n\n## Fix Recommendations (CRITICAL + HIGH)\n\n### deducts correct balance after payment\n\n\n**Suite:** `PaymentService` | **File:** `src/services/__tests__/paymentService.test.ts`\n**Category:** `RESOURCE_CONTENTION` | **Confidence:** HIGH | **Severity:** **HIGH** | **Score:** 48.0\n**Flake rate:** 40.0% over 50 runs | **Trend:** WORSENING\n\n**Evidence:**\n```\nLog provides direct evidence of port conflict:\n  ```\n```\n\n**Trigger conditions:**\n- Parallel test execution where multiple workers attempt to start a server on port 3001 simultaneously\n- Prior test run did not release port 3001 before current test attempts to bind (e.g., missing server.close() in afterEach)\n\n**Recommended fix (effort: S):**\n```\nIn `src/services/__tests__/paymentService.test.ts`, replace the hardcoded port with dynamic port assignment:\n  ```typescript\n  // Remove at line ~12:\n  const PORT = 3001\n  \n  // Add:\n  import getPort from 'get-port'\n  \n  let server: Server\n  let PORT: number\n  \n  beforeEach(async () => {\n    PORT = await getPort()\n    server = app.listen(PORT)\n  })\n  \n  afterEach(async () => {\n    await new Promise<void>((resolve) => server.close(() => resolve()))\n  })\n  ```\n  \n  Install dependency if missing: `npm install --save-dev get-port`\n  \n  Alternatively, if the test uses supertest, eliminate explicit port binding entirely:\n  ```typescript\n  import request from 'supertest'\n  const response = await request(app).post('/payments')...\n  ```\n```\n\n**Expected impact:** Eliminates 100% of port-collision flakiness by ensuring each test worker binds to a unique, available port.\n\n---\n\n### returns JWT on valid credentials\n\n\n**Suite:** `AuthController` | **File:** `src/controllers/__tests__/authController.test.ts`\n**Category:** `EXTERNAL_DEPENDENCY` | **Confidence:** HIGH | **Severity:** **HIGH** | **Score:** 45.0\n**Flake rate:** 15.0% over 60 runs | **Trend:** STABLE\n\n**Evidence:**\n```\nAll three failures show identical connection refused errors to PostgreSQL:\n  ```\n```\n\n**Trigger conditions:**\n- PostgreSQL container not yet accepting connections when test starts\n- Database service not running in local development environment\n- CI job starts tests before database health check passes\n\n**Recommended fix (effort: M):**\n```\nIn `src/controllers/__tests__/authController.test.ts`, mock the database layer instead of connecting to real PostgreSQL:\n\n  ```typescript\n  // At top of file\n  jest.mock('../../db/connection')\n  import { db } from '../../db/connection'\n\n  const mockDb = db as jest.Mocked<typeof db>\n\n  beforeEach(() => {\n    mockDb.query.mockReset()\n  })\n\n  // In test at line 34, mock the user lookup:\n  mockDb.query.mockResolvedValueOnce({\n```\n\n**Expected impact:** Eliminates 100% of flakiness — mocked tests remove external dependency entirely; integration tests with health checks ensure database is ready before test execution.\n\n---\n\n### creates user with valid email\n\n\n**Suite:** `UserService` | **File:** `src/services/__tests__/userService.test.ts`\n**Category:** `TIMING_ASYNC` | **Confidence:** HIGH | **Severity:** **HIGH** | **Score:** 20.7\n**Flake rate:** 23.0% over 87 runs | **Trend:** WORSENING\n\n**Evidence:**\n```\n```\n  Timeout - Async callback was not invoked within the 5000ms timeout\n    at userService.ts:42\n    at Object.<anonymous> (userService.test.ts:58)\n```\n\n**Trigger conditions:**\n- Test completes before `emailQueue` async operation resolves\n- CI runner under load causes queue processing to exceed 5000ms default timeout\n\n**Recommended fix (effort: S):**\n```\nIn `src/services/userService.ts:42`, ensure the email queue operation is awaited:\n  ```typescript\n  // Remove: emailQueue.add(sendWelcomeEmail, { userId: user.id })\n  // Add:    await emailQueue.add(sendWelcomeEmail, { userId: user.id })\n  ```\n  \n  In `src/services/__tests__/userService.test.ts`, add queue drain in afterEach:\n  ```typescript\n  afterEach(async () => {\n    await emailQueue.drain()\n  })\n  ```\n  \n  At top of test file, increase timeout for CI variability:\n  ```typescript\n  jest.setTimeout(10000)\n  ```\n```\n\n**Expected impact:** Eliminates ~95% of flakiness by ensuring async email queue operations complete before test teardown\n\n---\n"
+}

@@ -1,0 +1,207 @@
+[
+  {
+    "category": "TIMING_ASYNC",
+    "weight": 2.5,
+    "patterns": [
+      "timeout",
+      "timed out",
+      "etimedout",
+      "async callback was not invoked",
+      "exceeded.*ms",
+      "unhandledpromiserejection",
+      "waitfor",
+      "not invoked within",
+      "promise rejected",
+      "queue not drained",
+      "eventemitter",
+      "settimeout",
+      "sleep"
+    ]
+  },
+  {
+    "category": "TIMING_ASYNC",
+    "weight": 1.5,
+    "patterns": [
+      "fire-and-forget",
+      "missing await",
+      "race condition",
+      "background worker"
+    ]
+  },
+  {
+    "category": "SHARED_STATE",
+    "weight": 2.5,
+    "patterns": [
+      "already exists",
+      "duplicate key",
+      "unique constraint",
+      "state from previous",
+      "not cleaned up",
+      "singleton",
+      "jest.resetmodules",
+      "module-level",
+      "global state"
+    ]
+  },
+  {
+    "category": "SHARED_STATE",
+    "weight": 1.5,
+    "patterns": [
+      "order.*dependent",
+      "previous test",
+      "not isolated",
+      "polluted",
+      "dirty state"
+    ]
+  },
+  {
+    "category": "EXTERNAL_DEPENDENCY",
+    "weight": 3.0,
+    "patterns": [
+      "econnrefused",
+      "enotfound",
+      "socket hang up",
+      "fetch failed",
+      "network error",
+      "getaddrinfo",
+      "rate limit",
+      "429",
+      "503",
+      "502",
+      "service unavailable"
+    ]
+  },
+  {
+    "category": "EXTERNAL_DEPENDENCY",
+    "weight": 1.5,
+    "patterns": [
+      "real.*api",
+      "live.*endpoint",
+      "no mock",
+      "actual.*database",
+      "third.party"
+    ]
+  },
+  {
+    "category": "RESOURCE_CONTENTION",
+    "weight": 2.5,
+    "patterns": [
+      "eaddrinuse",
+      "address already in use",
+      "port.*in use",
+      "port.*conflict",
+      "ebusy",
+      "file lock",
+      "worker.*crash",
+      "worker.*killed"
+    ]
+  },
+  {
+    "category": "RESOURCE_CONTENTION",
+    "weight": 1.5,
+    "patterns": [
+      "parallel.*execution",
+      "maxworkers",
+      "cpu.*saturation",
+      "lock contention",
+      "resource.*busy"
+    ]
+  },
+  {
+    "category": "DATE_TIME",
+    "weight": 2.5,
+    "patterns": [
+      "date.now",
+      "new date",
+      "gettime",
+      "timezone",
+      "utc offset",
+      "dst",
+      "daylight saving",
+      "time.*mismatch",
+      "timestamp.*mismatch"
+    ]
+  },
+  {
+    "category": "DATE_TIME",
+    "weight": 1.5,
+    "patterns": [
+      "clock",
+      "wall.*time",
+      "system time",
+      "locale.*time",
+      "utc"
+    ]
+  },
+  {
+    "category": "ENVIRONMENT_DRIFT",
+    "weight": 2.0,
+    "patterns": [
+      "enoent",
+      "no such file",
+      "no such directory",
+      "missing env",
+      "env.*not.*set",
+      "platform.*differ",
+      "path.*separator",
+      "locale",
+      "encoding.*differ"
+    ]
+  },
+  {
+    "category": "ENVIRONMENT_DRIFT",
+    "weight": 1.5,
+    "patterns": [
+      "ci.*only",
+      "passes.*locally",
+      "works.*locally",
+      "windows.*linux",
+      "unix.*windows"
+    ]
+  },
+  {
+    "category": "TEST_ORDERING",
+    "weight": 2.5,
+    "patterns": [
+      "order.*dependent",
+      "prerequisite.*test",
+      "previous test",
+      "not isolated",
+      "depends.*on.*test",
+      "run.*before"
+    ]
+  },
+  {
+    "category": "TEST_ORDERING",
+    "weight": 1.5,
+    "patterns": [
+      "missing.*setup",
+      "setup.*not.*run",
+      "beforeall.*missing",
+      "shared.*fixture"
+    ]
+  },
+  {
+    "category": "MEMORY_GC",
+    "weight": 2.0,
+    "patterns": [
+      "out of memory",
+      "heap.*out",
+      "allocation failed",
+      "gc.*pause",
+      "finalizer",
+      "weak reference",
+      "memory.*pressure"
+    ]
+  },
+  {
+    "category": "MEMORY_GC",
+    "weight": 1.5,
+    "patterns": [
+      "javascript heap",
+      "max.*old.*space",
+      "memory.*leak",
+      "retained.*memory"
+    ]
+  }
+]

@@ -1,0 +1,20 @@
+# Environment / secrets
+backend/.env
+.env
+
+# Dependencies
+backend/node_modules/
+node_modules/
+
+# Compiled output
+backend/dist/
+
+# Database
+backend/data/*.db
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude settings
+.claude/

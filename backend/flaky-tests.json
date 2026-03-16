@@ -1,0 +1,50 @@
+[
+  {
+    "testId": "UserService::createUser::validates-email",
+    "testName": "creates user with valid email",
+    "suiteName": "UserService",
+    "filePath": "src/services/__tests__/userService.test.ts",
+    "flakeRate": 0.23,
+    "totalRuns": 87,
+    "failureCount": 20,
+    "trend": "WORSENING",
+    "firstSeenAt": "2024-11-01T09:12:00Z",
+    "lastFailedAt": "2024-12-18T14:45:00Z",
+    "recentLogs": [
+      "Timeout - Async callback was not invoked within the 5000ms timeout\n  at userService.ts:42\n  at Object.<anonymous> (userService.test.ts:58)\nUnhandledPromiseRejection: emailQueue not drained",
+      "Timeout - Async callback was not invoked within the 5000ms timeout\n  at userService.ts:42\n  at Object.<anonymous> (userService.test.ts:58)"
+    ]
+  },
+  {
+    "testId": "AuthController::login::returns-jwt",
+    "testName": "returns JWT on valid credentials",
+    "suiteName": "AuthController",
+    "filePath": "src/controllers/__tests__/authController.test.ts",
+    "flakeRate": 0.15,
+    "totalRuns": 60,
+    "failureCount": 9,
+    "trend": "STABLE",
+    "firstSeenAt": "2024-10-15T08:00:00Z",
+    "lastFailedAt": "2024-12-17T10:30:00Z",
+    "recentLogs": [
+      "Error: ECONNREFUSED 127.0.0.1:5432\n  at TCPConnectWrap.afterConnect\n  at authController.test.ts:34\nFailed to connect to database",
+      "Error: ECONNREFUSED 127.0.0.1:5432\n  at TCPConnectWrap.afterConnect\n  at authController.test.ts:34"
+    ]
+  },
+  {
+    "testId": "PaymentService::processPayment::deducts-balance",
+    "testName": "deducts correct balance after payment",
+    "suiteName": "PaymentService",
+    "filePath": "src/services/__tests__/paymentService.test.ts",
+    "flakeRate": 0.40,
+    "totalRuns": 50,
+    "failureCount": 20,
+    "trend": "WORSENING",
+    "firstSeenAt": "2024-11-20T11:00:00Z",
+    "lastFailedAt": "2024-12-18T09:15:00Z",
+    "recentLogs": [
+      "Error: EADDRINUSE: address already in use :::3001\n  at Server.setupListenHandle\n  at PaymentService.test.ts:12\nPort 3001 is already in use",
+      "Error: EADDRINUSE: address already in use :::3001\n  at Server.setupListenHandle\n  at PaymentService.test.ts:12"
+    ]
+  }
+]
